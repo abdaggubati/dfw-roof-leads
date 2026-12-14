@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DFW Roof Leads</title>
+<meta name="theme-color" content="#bfe3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#123341" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Roof Leads">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <meta name="description" content="Map hail, wind, tornado and ice storms across Dallas–Fort Worth and score homes as roofing leads by storm exposure, roof age, material, visible damage and owner situation.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +20,8 @@
 <style>
 :root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123341);--land:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132a35);--ink:light-dark(#13242e,#e8f1f4);--mute:light-dark(#4d626d,#9db4bf);--line:light-dark(#d9dfd6,#24414e);--brown:#a8551b;--mag:#d6127e}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+a,button,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
 button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
 button{cursor:pointer;font-weight:600}button.pri{background:var(--mag);border-color:var(--mag);color:#fff}
@@ -24,7 +34,7 @@ input[type=checkbox]{min-height:auto;width:18px;height:18px;accent-color:var(--m
 <body>
 
 <style>
-header{background:var(--sea);padding:20px clamp(16px,3vw,32px)}
+header{background:var(--sea);padding:calc(20px + env(safe-area-inset-top)) clamp(16px,3vw,32px) 20px}
 header .w{max-width:1400px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:6px 0 0;color:var(--mute);max-width:66ch}
@@ -32,6 +42,7 @@ header p{margin:6px 0 0;color:var(--mute);max-width:66ch}
 .kpi b{display:block;font-size:32px;font-weight:800;line-height:1}
 .kpi span{font-size:13px;color:var(--mute)}
 .kpi.hot b{color:var(--mag)}
+@media(max-width:600px){header{padding-bottom:14px}header p{font-size:15px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}.kpi b{font-size:24px}.kpi span{font-size:12px;line-height:1.2;display:block}}
 </style>
 <header><div class="w">
   <div>
@@ -55,8 +66,21 @@ header p{margin:6px 0 0;color:var(--mute);max-width:66ch}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #fff}
 #status{font-size:14px;color:var(--mute);margin-inline-start:auto}
 #status.err{color:var(--mag)}
+#fbtn{display:none}
+@media(max-width:760px){
+  .bar{position:sticky;top:0;z-index:1000;background:var(--land);padding:8px 16px}
+  #fbtn{display:flex;width:100%;justify-content:space-between;align-items:center}
+  .bar .w{display:none;flex-direction:column;align-items:stretch;padding-top:10px}
+  .bar.open .w{display:flex}
+  .bar label{justify-content:space-between}
+  .bar label:has(input[type=checkbox]){justify-content:flex-start;min-height:40px}
+  .bar label select{flex:0 0 55%}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .types label{justify-content:flex-start;min-height:40px}
+  #status{margin:0;text-align:center}
+}
 </style>
-<div class="bar"><div class="w">
+<div class="bar" id="bar"><button id="fbtn" type="button" aria-expanded="false" aria-controls="barW"><span>Filters</span><small id="fsum" style="color:var(--mute);font-weight:400">Loading storms…</small></button><div class="w" id="barW">
   <label>Period <select id="days">
     <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
     <option value="180">Last 6 months</option><option value="365" selected>Last 12 months</option><option value="730">Last 2 years</option><option value="1095">Last 3 years</option>
@@ -85,6 +109,10 @@ header p{margin:6px 0 0;color:var(--mute);max-width:66ch}
 main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);min-height:72vh}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 #map{min-height:72vh;background:var(--sea)}
+.mapwrap{position:relative}
+.mapbtns{position:absolute;right:10px;bottom:24px;z-index:900;display:grid;gap:8px}
+.mapbtns button{box-shadow:0 2px 8px rgb(0 0 0/.25);min-height:44px}
+@media(max-width:900px){#map{min-height:0;height:58vh;height:58dvh}aside{border-inline-start:0;border-top:1px solid var(--line)}}
 aside{border-inline-start:1px solid var(--line);padding:18px clamp(16px,2vw,24px);display:grid;gap:18px;align-content:start}
 aside h2{font-size:22px}
 .add{display:grid;gap:8px}
@@ -96,7 +124,13 @@ aside h2{font-size:22px}
 .zones em{font-style:normal;text-align:end;color:var(--mute)}
 </style>
 <main>
-  <div id="map" role="region" aria-label="Storm map"></div>
+  <div class="mapwrap">
+    <div id="map" role="region" aria-label="Storm map"></div>
+    <div class="mapbtns">
+      <button type="button" id="locBtn">Locate me</button>
+      <button type="button" class="pri" id="hereBtn" hidden>Add lead where I am</button>
+    </div>
+  </div>
   <aside>
     <div>
       <h2>Add a home</h2>
@@ -163,10 +197,30 @@ td select{min-height:36px;padding:4px 6px;font-size:14px;width:100%}
 td button{min-height:36px;padding:4px 10px;font-size:14px}
 .empty{color:var(--mute);padding:20px 0}
 .rf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+@media(max-width:760px){.rf{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding:0 16px 6px;scrollbar-width:none}.rf::-webkit-scrollbar{display:none}.rf button{flex:none;scroll-snap-align:start}.lh .row{flex:1 1 100%}}
 .rf button{border-radius:99px;padding:6px 14px;display:flex;gap:6px;align-items:center}
 .rf button[aria-pressed=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
 .rf b{font-weight:800;opacity:.7}
-@media(max-width:760px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}}
+@media(max-width:760px){
+  table{font-size:15px}.stack thead{display:none}
+  .stack tbody{display:grid;gap:10px}
+  .stack tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+  .stack td{display:block;border:0;padding:0}
+  .stack td:nth-child(1){grid-row:span 2;align-self:center}
+  .stack td:nth-child(1) .score{font-size:30px}
+  .stack td:nth-child(2) a{font-weight:700;color:var(--ink)}
+  .stack td:nth-child(3){grid-column:1/-1}
+  .stack tr{grid-auto-flow:dense}
+  .stack td:nth-child(4){grid-column:2}
+  .stack td:nth-child(5){grid-column:1/-1}
+  .stack td:nth-child(4),.stack td:nth-child(5){font-size:13px;color:var(--mute)}
+  .stack td:nth-child(4) br,.stack td:nth-child(5) br{display:none}
+  .stack td:nth-child(4)::before{content:'Storm: '}
+  .stack td:nth-child(5)::before{content:'Roof: '}
+  .stack td:nth-child(6),.stack td:nth-child(7){grid-column:span 1}
+  .stack td:nth-child(6) select{min-height:44px}
+  .stack td:nth-child(7) button{min-height:44px;width:100%}
+}
 </style>
 <section class="leads"><div class="w">
   <div class="lh">
@@ -205,6 +259,14 @@ td button{min-height:36px;padding:4px 10px;font-size:14px}
 .bd div{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .bd b{text-align:end;color:var(--mag)}
 textarea{width:100%;min-height:70px}
+#ed .actions{position:sticky;bottom:0;background:var(--land);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-bottom:-20px}
+@media(max-width:600px){
+  #ed{padding:0}
+  #ed .card{border-radius:0;min-height:100%;max-width:none;padding-top:calc(16px + env(safe-area-inset-top))}
+  #ed .big{font-size:36px}
+  .checks label{min-height:44px}
+}
+body.noscroll{overflow:hidden}
 </style>
 <div id="ed" role="dialog" aria-modal="true" aria-labelledby="edTitle"><div class="card">
   <div class="top">
@@ -223,10 +285,10 @@ textarea{width:100%;min-height:70px}
   <fieldset><legend>Owner situation</legend><div class="checks" id="eSit"></div></fieldset>
   <div><h3 style="font-size:18px;margin-bottom:6px">Why this score</h3><div class="bd" id="eBd"></div></div>
   <label class="hint">Notes<textarea id="eNotes"></textarea></label>
-  <div class="row"><button id="eDel" type="button">Delete lead</button><button id="eMap" type="button">Show on map</button><button class="pri" id="eClose" type="button">Done</button></div>
+  <div class="row actions"><button id="eDel" type="button">Delete lead</button><button id="eMap" type="button">Show on map</button><button class="pri" id="eClose" type="button">Done</button></div>
 </div></div>
 
-<footer style="padding:20px clamp(16px,3vw,32px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)"><div style="max-width:1400px;margin:auto">
+<footer style="padding:20px clamp(16px,3vw,32px) calc(20px + env(safe-area-inset-bottom));font-size:13px;color:var(--mute);border-top:1px solid var(--line)"><div style="max-width:1400px;margin:auto">
   Storm data: National Weather Service Local Storm Reports (Fort Worth office) via the <a style="color:inherit" href="https://mesonet.agron.iastate.edu/request/gis/lsrs.phtml" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>. Reports mark where weather was observed, not confirmed roof damage, so inspect before quoting. Material lifespans are typical industry ranges and vary with installation and attic ventilation. Address lookup by <a style="color:inherit" href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap Nominatim</a>; map © OpenStreetMap contributors. Leads are saved in this browser only, so export to back them up. Check each city's door-to-door solicitation rules before canvassing.
 </div></footer>
 
@@ -256,7 +318,26 @@ const checkHTML=(list,cls)=>list.map(([k,n,p])=>`<label><input type="checkbox" c
 $('eCond').innerHTML=checkHTML(COND,'cc');$('eSit').innerHTML=checkHTML(SIT,'sc');
 
 // Map
-const map=L.map('map').setView([32.85,-97.05],9);
+const map=L.map('map',{tap:false}).setView([32.85,-97.05],9);
+// Phones: let the page scroll past the map; open filters panel
+$('fbtn').addEventListener('click',()=>{const o=$('bar').classList.toggle('open');$('fbtn').setAttribute('aria-expanded',o);setTimeout(()=>map.invalidateSize(),50)});
+window.addEventListener('resize',()=>map.invalidateSize());
+// Locate me
+let me=null,meMarker=null;
+$('locBtn').addEventListener('click',()=>{
+  if(!navigator.geolocation){setStatus('Location is not available on this device.',true);return}
+  $('locBtn').textContent='Locating…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    me=[p.coords.latitude,p.coords.longitude];
+    if(meMarker) meMarker.remove();
+    meMarker=L.circleMarker(me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindPopup('You are here');
+    map.setView(me,15); $('locBtn').textContent='Locate me'; $('hereBtn').hidden=false;
+  },err=>{
+    $('locBtn').textContent='Locate me';
+    setStatus(err.code===1?'Location permission denied. Allow location for this site in your browser settings.':'Could not get your location. Try again outdoors.',true);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+});
+$('hereBtn').addEventListener('click',()=>{if(me) addAt(me[0],me[1])});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const stormLayer=L.layerGroup().addTo(map), leadLayer=L.layerGroup().addTo(map);
 L.rectangle([[METRO.s,METRO.w],[METRO.n,METRO.e]],{color:'#a8551b',weight:1,dashArray:'4 6',fill:false,interactive:false}).addTo(map);
@@ -264,7 +345,7 @@ L.rectangle([[METRO.s,METRO.w],[METRO.n,METRO.e]],{color:'#a8551b',weight:1,dash
 const miles=(a,b,c,d)=>{const R=3958.8,r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r;const x=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const fmtDate=d=>d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'–';
 const stamp=d=>d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0')+String(d.getUTCHours()).padStart(2,'0')+String(d.getUTCMinutes()).padStart(2,'0');
-const setStatus=(t,err)=>{const s=$('status');s.textContent=t;s.className=err?'err':''};
+const setStatus=(t,err)=>{const s=$('status');s.textContent=t;s.className=err?'err':'';$('fsum').textContent=t;$('fsum').style.color=err?'var(--mag)':''};
 const thisYear=new Date().getFullYear();
 
 // Storm classification
@@ -407,8 +488,8 @@ function render(){
       <td data-l="Score"><span class="score ${cls}">${l.score}</span></td>
       <td data-l="Address"><a href="#" class="open">${esc(l.address)}</a>${l.owner?`<br><small>${esc(l.owner)}${l.phone?' · '+esc(l.phone):''}</small>`:''}</td>
       <td data-l="Why"><div class="chips">${l.parts.filter(p=>p[1]>2).slice(0,3).map(p=>`<span class="chip">${esc(p[0])} +${p[1]}</span>`).join('')}</div></td>
-      <td data-l="Storm">${l.stormPts?`${l.stormPts} pts<br><small>${l.hits} reports</small>`:'–'}</td>
-      <td data-l="Roof age">${l.age==null?'–':l.age+' yrs'}<br><small>${esc(MATERIALS[l.material]?.[0]||'')}</small></td>
+      <td data-l="Storm">${l.stormPts?`${l.stormPts} pts<br><small> · ${l.hits} reports</small>`:'none nearby'}</td>
+      <td data-l="Roof age">${l.age==null?'age unknown':l.age+' yrs'}<br><small> · ${esc(MATERIALS[l.material]?.[0]||'')}</small></td>
       <td data-l="Status"><select class="st" aria-label="Status">${STATUSES.map(s=>`<option${s===l.status?' selected':''}>${s}</option>`).join('')}</select></td>
       <td data-l=""><button class="open">Open</button></td>
     </tr>`}).join('');
@@ -433,7 +514,8 @@ function openLead(id){
   $('eMat').value=l.material;$('eStatus').value=l.status;$('eNotes').value=l.notes||'';
   document.querySelectorAll('.cc').forEach(c=>c.checked=!!l.cond[c.value]);
   document.querySelectorAll('.sc').forEach(c=>c.checked=!!l.sit[c.value]);
-  showBreakdown(); $('ed').classList.add('open'); $('eOwner').focus();
+  showBreakdown(); $('ed').classList.add('open'); document.body.classList.add('noscroll'); $('ed').scrollTop=0;
+  if(matchMedia('(pointer:fine)').matches) $('eOwner').focus();
 }
 function showBreakdown(){
   const l=editing; $('edScore').textContent=l.score;
@@ -447,7 +529,7 @@ function syncEditor(){
   document.querySelectorAll('.sc').forEach(c=>l.sit[c.value]=c.checked);
   scoreLead(l);save();showBreakdown();
 }
-const closeEd=()=>{$('ed').classList.remove('open');editing=null;render()};
+const closeEd=()=>{$('ed').classList.remove('open');document.body.classList.remove('noscroll');editing=null;render()};
 $('ed').addEventListener('input',syncEditor);$('ed').addEventListener('change',syncEditor);
 $('eClose').addEventListener('click',closeEd);
 $('ed').addEventListener('click',e=>{if(e.target.id==='ed')closeEd()});
